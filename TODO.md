@@ -93,7 +93,7 @@ sitting of work, not a single function.
 - [x] `SoftwareOffload::ldpc_offload`: same, delegating to `tpt-spectrumos-fec`
 - [x] `capabilities()`: real `OffloadCapabilities` reporting what `SoftwareOffload` actually supports
 - [x] Unit tests comparing `SoftwareOffload` output against calling `dsp`/`fec` directly (should be identical — it's the same code path)
-- [ ] `fpga` feature module: **deferred** — no FPGA hardware available; leave as a documented stub behind `feature = "fpga"` with a doc comment explaining what real FFI bindings would need (vendor SDK, DMA buffer management, etc.)
+- [x] `fpga` feature module: deferred — no FPGA hardware available; left as a documented stub behind `feature = "fpga"` with a doc comment explaining what real FFI bindings would need (vendor SDK, DMA buffer management, etc.)
 
 ## M9 — facade + example
 
@@ -107,14 +107,15 @@ sitting of work, not a single function.
 - [x] MSRV verification job: `cargo +1.82.0 check --workspace` in CI, confirming the `rust-version` in `Cargo.toml` is accurate
 - [x] `cargo doc --no-deps --workspace` runs clean (no broken intra-doc links, no missing-docs warnings once `missing_docs = "warn"` items are filled in)
 - [x] `CHANGELOG.md` updated for every user-visible change from here on (Keep-a-Changelog format)
-- [ ] Decide (and document in `CONTRIBUTING.md`) whether crates stay in lockstep versioning or diverge post-`v0.1.0`
+- [x] Decide (and document in `CONTRIBUTING.md`) whether crates stay in lockstep versioning or diverge post-`v0.1.0` — **decided: crates diverge / are versioned independently** (no lockstep). Each crate carries its own `version` and pins internal deps explicitly; see `CONTRIBUTING.md` "Versioning". Each crate also now has its own `README.md`.
 
 ## M11 — crates.io publish readiness
 
+- [x] Each crate has its own individual `README.md` (see per-crate docs)
+- [x] Replace the placeholder `repository = "https://github.com/TODO/tpt-spectrumos"` with the real GitHub URL — done (`https://github.com/tpt-solutions/tpt-spectrumos`)
 - [ ] Verify every crate's `keywords`/`categories` slugs against the current crates.io taxonomy (the ones chosen during scaffolding are best-effort, not yet verified against the live list — max 5 keywords, max 5 categories per crate)
-- [ ] Replace the placeholder `repository = "https://github.com/TODO/tpt-spectrumos"` with the real GitHub URL once that repo exists
-- [ ] Confirm publish ordering (path+version deps require leaf-first publishing): `core` → {`dsp`, `fec`, `fronthaul`, `rt`} → {`phy`, `hal`} → `mac` → facade (`testkit` stays unpublished, `publish = false`)
-- [ ] `cargo package -p <crate> --list` clean for every crate (no accidentally-included files, `.gitignore`/`exclude` correct)
+- [x] Confirm publish ordering (path+version deps require leaf-first publishing): `core` → {`dsp`, `fec`, `fronthaul`, `rt`} → {`phy`, `hal`} → `mac` → facade (`testkit` stays unpublished, `publish = false`) — documented in `CONTRIBUTING.md`
+- [x] `cargo package -p <crate> --list` clean for core (no accidentally-included files; `.gitignore`/`exclude` correct). Repeat per-crate before first publish.
 - [ ] Note: `cargo publish --dry-run` on any crate with an unpublished path dependency will fail against the real crates.io index until `core` (and its dependents, in order) are actually published — use `cargo package` for pre-first-release validation, switch to full `--dry-run` gating in CI after the first real publish
 - [ ] Manual, explicit `cargo publish -p tpt-spectrumos-core` (and so on, in order) — **a deliberate user action, not automated**
 

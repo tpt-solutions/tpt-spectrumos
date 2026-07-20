@@ -25,9 +25,20 @@ Do not introduce `unsafe` elsewhere without discussing it first.
 
 ## Versioning
 
-For `v0.1.0` the crates are published in lockstep (`version = "0.1.0"`). After
-the first release we will decide (see TODO.md M10) whether crates continue in
-lockstep or diverge. The publish order is leaf-first:
+The crates are **versioned independently** (no lockstep). Each crate declares
+its own `version` directly in its local `Cargo.toml` and pins its internal
+dependencies with an explicit `version = "..."` (path deps are likewise written
+out per crate, not inherited from `[workspace.dependencies]`). This lets a
+leaf crate (e.g. `dsp`) bump its semver without forcing a release of every
+downstream crate. The shared `[workspace.package]` table deliberately omits a
+`version` so it cannot be inherited.
+
+When you change a crate and it warrants a version bump, bump **only that
+crate's** `version` and update the `version = "..."` constraints in the
+`Cargo.toml` files of the crates that depend on it. Bumping a leaf dependency
+does not require bumping dependents unless their public API/contract changed.
+
+The publish order remains leaf-first:
 `core` → {`dsp`, `fec`, `fronthaul`, `rt`} → {`phy`, `hal`} → `mac` → facade.
 `testkit` stays unpublished (`publish = false`).
 

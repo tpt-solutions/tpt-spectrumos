@@ -1,9 +1,10 @@
 [package]
 name = "tpt-spectrumos-mac"
 description = "MAC layer scheduling, HARQ, and multiplexing for the TPT-SpectrumOS gNodeB stack"
-version.workspace = true
+version = "0.1.0"
+readme = "README.md"
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.82.0"
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
@@ -14,5 +15,5 @@ categories = ["algorithms", "network-programming"]
 workspace = true
 
 [dependencies]
-tpt-spectrumos-core = { workspace = true }
-tpt-spectrumos-phy = { workspace = true }
+tpt-spectrumos-core = { path = "../tpt-spectrumos-core", version = "0.1.0" }
+tpt-spectrumos-phy = { path = "../tpt-spectrumos-phy", version = "0.1.0" }

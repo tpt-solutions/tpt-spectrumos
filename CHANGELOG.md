@@ -30,3 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   example.
 - `tpt-spectrumos-testkit`: naive DFT/IDFT oracle, AWGN injection, and known
   channel fixtures (internal, `publish = false`).
+
+### Changed
+- **Per-crate versioning.** The workspace no longer uses lockstep
+  `version.workspace = true`. Each crate carries its own `version` and pins its
+  internal path dependencies with an explicit `version = "..."` in its local
+  `Cargo.toml`; the shared `[workspace.package]` no longer holds a `version`.
+  See the "Versioning" section of `CONTRIBUTING.md`.
+- Added an individual `README.md` to each published crate documenting its
+  responsibility, public API, and usage example.

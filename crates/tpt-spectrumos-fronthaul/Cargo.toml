@@ -1,9 +1,10 @@
 [package]
 name = "tpt-spectrumos-fronthaul"
 description = "Fronthaul transport: eCPRI 1.2 common header + IQ Data and IEEE 1914.3 Radio over Ethernet (RoE)"
-version.workspace = true
+version = "0.1.0"
+readme = "README.md"
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.82.0"
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
@@ -11,7 +12,7 @@ keywords = ["ecpri", "openran", "fronthaul", "roe", "5g"]
 categories = ["network-programming", "encoding"]
 
 [dependencies]
-tpt-spectrumos-core = { workspace = true }
+tpt-spectrumos-core = { path = "../tpt-spectrumos-core", version = "0.1.0" }
 num-complex = { workspace = true }
 
 [dev-dependencies]

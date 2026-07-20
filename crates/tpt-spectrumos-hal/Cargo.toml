@@ -1,9 +1,10 @@
 [package]
 name = "tpt-spectrumos-hal"
 description = "Hardware abstraction / offload backend (software fallback + FPGA stub) for TPT-SpectrumOS"
-version.workspace = true
+version = "0.1.0"
+readme = "README.md"
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.82.0"
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
@@ -22,7 +23,7 @@ all = { level = "warn", priority = -1 }
 fpga = []
 
 [dependencies]
-tpt-spectrumos-core = { workspace = true }
-tpt-spectrumos-dsp = { workspace = true }
-tpt-spectrumos-fec = { workspace = true }
+tpt-spectrumos-core = { path = "../tpt-spectrumos-core", version = "0.1.0" }
+tpt-spectrumos-dsp = { path = "../tpt-spectrumos-dsp", version = "0.1.0" }
+tpt-spectrumos-fec = { path = "../tpt-spectrumos-fec", version = "0.1.0" }
 num-complex = { workspace = true }

@@ -1,9 +1,10 @@
 [package]
 name = "tpt-spectrumos-rt"
 description = "Real-time utilities (CPU pinning, memory locking, runtime construction) for the TPT-SpectrumOS gNodeB stack"
-version.workspace = true
+version = "0.1.0"
+readme = "README.md"
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.82.0"
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
@@ -19,7 +20,7 @@ missing_docs = "warn"
 all = { level = "warn", priority = -1 }
 
 [dependencies]
-tpt-spectrumos-core = { workspace = true }
+tpt-spectrumos-core = { path = "../tpt-spectrumos-core", version = "0.1.0" }
 tracing = { workspace = true }
 cfg-if = { workspace = true }
 tokio = { workspace = true }

@@ -1,9 +1,10 @@
 [package]
 name = "tpt-spectrumos-core"
 description = "Shared foundational types (I/Q samples, error taxonomy, 5G numerology) for the TPT-SpectrumOS baseband stack"
-version.workspace = true
+version = "0.1.0"
+readme = "README.md"
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.82.0"
 license.workspace = true
 repository.workspace = true
 authors.workspace = true

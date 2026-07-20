@@ -1,9 +1,10 @@
 [package]
 name = "tpt-spectrumos-phy"
 description = "OFDM modulation/demodulation and resource-grid mapping for the TPT-SpectrumOS PHY layer"
-version.workspace = true
+version = "0.1.0"
+readme = "README.md"
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.82.0"
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
@@ -14,10 +15,10 @@ categories = ["algorithms", "science"]
 workspace = true
 
 [dependencies]
-tpt-spectrumos-core = { workspace = true }
-tpt-spectrumos-dsp = { workspace = true }
-tpt-spectrumos-fec = { workspace = true }
+tpt-spectrumos-core = { path = "../tpt-spectrumos-core", version = "0.1.0" }
+tpt-spectrumos-dsp = { path = "../tpt-spectrumos-dsp", version = "0.1.0" }
+tpt-spectrumos-fec = { path = "../tpt-spectrumos-fec", version = "0.1.0" }
 num-complex = { workspace = true }
 
 [dev-dependencies]
-tpt-spectrumos-testkit = { workspace = true }
+tpt-spectrumos-testkit = { path = "../tpt-spectrumos-testkit", version = "0.1.0" }
