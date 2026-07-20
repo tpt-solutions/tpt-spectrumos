@@ -35,6 +35,7 @@ mod kernels {
     /// Requires the AVX2 instruction set to be available on the executing CPU.
     /// Callers must have verified `is_x86_feature_detected!("avx2")` prior to
     /// constructing the owning engine.
+    #[allow(unused_unsafe)]
     #[target_feature(enable = "avx2")]
     unsafe fn avx2_butterfly(
         a_re: std::arch::x86_64::__m256,
@@ -52,17 +53,19 @@ mod kernels {
         // SAFETY: this function is only invoked under `#[target_feature(enable = "avx2")]`
         // so the AVX2 instruction set is guaranteed available; the intrinsics
         // only read/write the provided aligned-or-unaligned pointers we pass.
-        use std::arch::x86_64::*;
-        // wb = b * w  where b=(b_re,b_im), w=(w_re,w_im)
-        //   re = b_re*w_re - b_im*w_im
-        //   im = b_re*w_im + b_im*w_re
-        let wb_re = _mm256_sub_ps(_mm256_mul_ps(b_re, w_re), _mm256_mul_ps(b_im, w_im));
-        let wb_im = _mm256_add_ps(_mm256_mul_ps(b_re, w_im), _mm256_mul_ps(b_im, w_re));
-        let sum_re = _mm256_add_ps(a_re, wb_re);
-        let sum_im = _mm256_add_ps(a_im, wb_im);
-        let diff_re = _mm256_sub_ps(a_re, wb_re);
-        let diff_im = _mm256_sub_ps(a_im, wb_im);
-        (sum_re, sum_im, diff_re, diff_im)
+        unsafe {
+            use std::arch::x86_64::*;
+            // wb = b * w  where b=(b_re,b_im), w=(w_re,w_im)
+            //   re = b_re*w_re - b_im*w_im
+            //   im = b_re*w_im + b_im*w_re
+            let wb_re = _mm256_sub_ps(_mm256_mul_ps(b_re, w_re), _mm256_mul_ps(b_im, w_im));
+            let wb_im = _mm256_add_ps(_mm256_mul_ps(b_re, w_im), _mm256_mul_ps(b_im, w_re));
+            let sum_re = _mm256_add_ps(a_re, wb_re);
+            let sum_im = _mm256_add_ps(a_im, wb_im);
+            let diff_re = _mm256_sub_ps(a_re, wb_re);
+            let diff_im = _mm256_sub_ps(a_im, wb_im);
+            (sum_re, sum_im, diff_re, diff_im)
+        }
     }
 
     /// Real AVX2 FFT over `[Complex32; N]`.
@@ -260,6 +263,7 @@ mod avx512_kernels {
     /// # Safety
     /// Requires AVX-512F. Callers must have verified
     /// `is_x86_feature_detected!("avx512f")` before constructing the engine.
+    #[allow(unused_unsafe)]
     #[target_feature(enable = "avx512f")]
     unsafe fn avx512_butterfly(
         a_re: std::arch::x86_64::__m512,
@@ -277,15 +281,17 @@ mod avx512_kernels {
         // SAFETY: this function runs under `#[target_feature(enable = "avx512f")]`,
         // so AVX-512F is guaranteed present; pointers passed are the caller's
         // local arrays.
-        use std::arch::x86_64::*;
-        let wb_re = _mm512_sub_ps(_mm512_mul_ps(b_re, w_re), _mm512_mul_ps(b_im, w_im));
-        let wb_im = _mm512_add_ps(_mm512_mul_ps(b_re, w_im), _mm512_mul_ps(b_im, w_re));
-        (
-            _mm512_add_ps(a_re, wb_re),
-            _mm512_add_ps(a_im, wb_im),
-            _mm512_sub_ps(a_re, wb_re),
-            _mm512_sub_ps(a_im, wb_im),
-        )
+        unsafe {
+            use std::arch::x86_64::*;
+            let wb_re = _mm512_sub_ps(_mm512_mul_ps(b_re, w_re), _mm512_mul_ps(b_im, w_im));
+            let wb_im = _mm512_add_ps(_mm512_mul_ps(b_re, w_im), _mm512_mul_ps(b_im, w_re));
+            (
+                _mm512_add_ps(a_re, wb_re),
+                _mm512_add_ps(a_im, wb_im),
+                _mm512_sub_ps(a_re, wb_re),
+                _mm512_sub_ps(a_im, wb_im),
+            )
+        }
     }
 
     #[target_feature(enable = "avx512f")]

@@ -25,14 +25,12 @@ allow = [
 confidence-threshold = 0.8
 
 [bans]
-version = 2
 multiple-versions = "warn"
 wildcards = "warn"
 allow = []
 deny = []
 
 [sources]
-version = 2
 # Allow crates.io and the local path dependencies in this workspace.
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = []
