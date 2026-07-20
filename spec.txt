@@ -1,0 +1,15 @@
+TPT-SpectrumOS
+Category: OpenRAN Software-Defined Radio (SDR) Baseband Stack
+Purpose
+The telecom industry is moving to OpenRAN (Open Radio Access Network), which aims to run the cellular baseband (PHY and MAC layers) on commercial off-the-shelf (COTS) servers rather than proprietary hardware. However, doing real-time DSP (Digital Signal Processing) for 5G/6G on standard CPUs in C/C++ results in terrible latency, jitter, and high power consumption. TPT-SpectrumOS is a complete, deterministic, Rust-native baseband stack that turns a standard multi-core server into a high-performance, multi-carrier 5G/6G gNodeB.
+High-Level Architecture
+SpectrumOS runs on a Linux server with PREEMPT_RT. It ingests raw I/Q samples from the RF hardware (via fronthaul interfaces like eCPRI). The PHY layer (FFT, channel estimation, decoding) is written in highly optimized Rust, utilizing SIMD (Single Instruction, Multiple Data) instructions natively. The MAC layer handles scheduling, HARQ, and multiplexing. The entire stack is strictly timed to meet the 3GPP sub-millisecond latency requirements, completely eliminating the "jitter" inherent in C/C++ memory management.
+Tech Stack
+Core Language: Rust (std with strict real-time constraints).
+DSP/Math: Custom Rust implementation of FFT, LDPC, and Polar decoders utilizing the core::arch SIMD intrinsics for AVX-512 / ARM SVE.
+Fronthaul: Native Rust implementation of eCPRI and IEEE 1914.3 (RoE).
+Async/Concurrency: tokio with strict CPU-pinning and mlock to ensure the PHY processing threads are never preempted by the OS.
+Hardware Acceleration: FFI bindings to FPGA offload engines (if available) for the most computationally heavy PHY tasks, managed safely via Rust's type system.
+Key Technical Challenges & Mitigations
+Challenge: Rust's safety checks (bounds checking) can introduce latency spikes in tight DSP loops.
+Mitigation: TPT-SpectrumOS will use "unsafe" Rust only in the innermost DSP loops where array bounds are mathematically proven to be safe, wrapped in a safe API. We will also heavily utilize compile-time array sizes (const generics) so the compiler can elide bounds checks automatically.

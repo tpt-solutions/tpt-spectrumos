@@ -1,0 +1,17 @@
+[package]
+name = "tpt-spectrumos-testkit"
+description = "Shared test oracles, AWGN noise, and reference vectors for the TPT-SpectrumOS stack (internal, not published)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+tpt-spectrumos-core = { workspace = true }
+num-complex = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82.0"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/TODO/tpt-spectrumos"
+authors = ["TPT Solutions"]
+
+[workspace.dependencies]
+tpt-spectrumos-core = { path = "crates/tpt-spectrumos-core", version = "0.1.0" }
+tpt-spectrumos-dsp = { path = "crates/tpt-spectrumos-dsp", version = "0.1.0" }
+tpt-spectrumos-fec = { path = "crates/tpt-spectrumos-fec", version = "0.1.0" }
+tpt-spectrumos-phy = { path = "crates/tpt-spectrumos-phy", version = "0.1.0" }
+tpt-spectrumos-mac = { path = "crates/tpt-spectrumos-mac", version = "0.1.0" }
+tpt-spectrumos-fronthaul = { path = "crates/tpt-spectrumos-fronthaul", version = "0.1.0" }
+tpt-spectrumos-rt = { path = "crates/tpt-spectrumos-rt", version = "0.1.0" }
+tpt-spectrumos-hal = { path = "crates/tpt-spectrumos-hal", version = "0.1.0" }
+tpt-spectrumos-testkit = { path = "crates/tpt-spectrumos-testkit", version = "0.1.0" }
+
+num-complex = "0.4"
+thiserror = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
+tracing = "0.1"
+cfg-if = "1"
+criterion = "0.5"
+proptest = "1"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

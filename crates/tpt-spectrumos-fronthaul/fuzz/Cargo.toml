@@ -1,0 +1,27 @@
+[package]
+name = "tpt-spectrumos-fronthaul-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tpt-spectrumos-fronthaul = { path = ".." }
+
+[[bin]]
+name = "ecpri_parse"
+path = "fuzz_targets/ecpri_parse.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "roe_parse"
+path = "fuzz_targets/roe_parse.rs"
+test = false
+doc = false
+
+[workspace]
+members = ["."]

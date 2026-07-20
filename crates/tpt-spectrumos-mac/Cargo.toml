@@ -1,0 +1,18 @@
+[package]
+name = "tpt-spectrumos-mac"
+description = "MAC layer scheduling, HARQ, and multiplexing for the TPT-SpectrumOS gNodeB stack"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["harq", "scheduler", "5g", "mac-layer", "openran"]
+categories = ["algorithms", "network-programming"]
+
+[lints]
+workspace = true
+
+[dependencies]
+tpt-spectrumos-core = { workspace = true }
+tpt-spectrumos-phy = { workspace = true }

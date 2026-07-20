@@ -1,0 +1,21 @@
+[package]
+name = "tpt-spectrumos"
+description = "Ergonomic facade re-exporting the TPT-SpectrumOS baseband stack (core, dsp, fec, phy, mac, fronthaul, rt, hal)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["openran", "5g", "sdr", "baseband", "facade"]
+categories = ["science", "algorithms"]
+
+[dependencies]
+tpt-spectrumos-core = { workspace = true }
+tpt-spectrumos-dsp = { workspace = true }
+tpt-spectrumos-fec = { workspace = true }
+tpt-spectrumos-phy = { workspace = true }
+tpt-spectrumos-mac = { workspace = true }
+tpt-spectrumos-fronthaul = { workspace = true }
+tpt-spectrumos-rt = { workspace = true }
+tpt-spectrumos-hal = { workspace = true }

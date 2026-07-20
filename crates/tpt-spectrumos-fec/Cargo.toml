@@ -1,0 +1,21 @@
+[package]
+name = "tpt-spectrumos-fec"
+description = "LDPC and Polar forward error correction encode/decode for the TPT-SpectrumOS PHY layer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["ldpc", "polar-codes", "fec", "5g", "channel-coding"]
+categories = ["algorithms", "encoding"]
+
+[lints]
+workspace = true
+
+[dependencies]
+tpt-spectrumos-core = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+tpt-spectrumos-testkit = { workspace = true }

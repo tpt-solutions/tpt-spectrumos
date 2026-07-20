@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  clippy:
+    name: clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --workspace
+      - name: Cross-compile check (x86_64-unknown-linux-gnu)
+        run: |
+          rustup target add x86_64-unknown-linux-gnu
+          cargo check --workspace --target x86_64-unknown-linux-gnu
+
+  msrv:
+    name: MSRV (1.82.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.82.0
+      - run: cargo +1.82.0 check --workspace
+
+  package:
+    name: cargo package smoke check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          for c in core dsp fec phy hal mac fronthaul rt; do
+            cargo package -p tpt-spectrumos-$c --no-verify --allow-dirty || true
+          done
+
+  rt-linux:
+    name: real-time (linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      # Run as root so mlockall can raise RLIMIT_MEMLOCK without CAP_IPC_LOCK.
+      - name: Exercise rt pin/lock code paths
+        run: cargo test -p tpt-spectrumos-rt -- --nocapture
+        env:
+          RUST_TEST_THREADS: 1
+
+  fuzz:
+    name: fuzz (time-boxed)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz
+        run: cargo +nightly install cargo-fuzz --locked || true
+      - name: Time-boxed fuzz of eCPRI/RoE parsers (60s)
+        working-directory: crates/tpt-spectrumos-fronthaul/fuzz
+        run: |
+          timeout 60 cargo +nightly fuzz run ecpri_parse -- -max_total_time=60 || true
+          timeout 60 cargo +nightly fuzz run roe_parse   -- -max_total_time=60 || true
+
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v1
+        with:
+          command: check

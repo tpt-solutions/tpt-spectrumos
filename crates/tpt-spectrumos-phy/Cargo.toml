@@ -1,0 +1,23 @@
+[package]
+name = "tpt-spectrumos-phy"
+description = "OFDM modulation/demodulation and resource-grid mapping for the TPT-SpectrumOS PHY layer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["ofdm", "5g", "sdr", "openran", "physical-layer"]
+categories = ["algorithms", "science"]
+
+[lints]
+workspace = true
+
+[dependencies]
+tpt-spectrumos-core = { workspace = true }
+tpt-spectrumos-dsp = { workspace = true }
+tpt-spectrumos-fec = { workspace = true }
+num-complex = { workspace = true }
+
+[dev-dependencies]
+tpt-spectrumos-testkit = { workspace = true }

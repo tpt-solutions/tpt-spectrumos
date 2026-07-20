@@ -1,0 +1,28 @@
+[package]
+name = "tpt-spectrumos-hal"
+description = "Hardware abstraction / offload backend (software fallback + FPGA stub) for TPT-SpectrumOS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["fpga", "offload", "dsp", "hal", "5g"]
+categories = ["hardware-support", "algorithms"]
+
+[lints.rust]
+unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[features]
+fpga = []
+
+[dependencies]
+tpt-spectrumos-core = { workspace = true }
+tpt-spectrumos-dsp = { workspace = true }
+tpt-spectrumos-fec = { workspace = true }
+num-complex = { workspace = true }
