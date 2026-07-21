@@ -20,7 +20,10 @@ tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 tracing = "0.1"
 cfg-if = "1"
 criterion = "0.5"
-proptest = "1"
+# clap is a transitive dep of criterion; cap below 4.6 to stay within edition-2021
+# (clap 4.6+ uses edition 2024, requiring rustc ≥ 1.85, which breaks MSRV 1.82)
+clap = { version = ">=4, <4.6", default-features = false }
+proptest = ">=1, <1.7"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
