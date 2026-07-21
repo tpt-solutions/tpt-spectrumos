@@ -5,9 +5,11 @@
 //! subcarriers: bits -> FEC-encode -> QAM-map -> IFFT -> cyclic prefix.
 
 use crate::modulation::{demodulate_llr, modulate, Modulation};
+use crate::resource_grid::ResourceGrid;
 use crate::PhyPipeline;
 use tpt_spectrumos_core::IqSample;
 use tpt_spectrumos_core::Result;
+use tpt_spectrumos_core::SpectrumError;
 use tpt_spectrumos_dsp::fft::Radix2Fft;
 use tpt_spectrumos_dsp::FftEngine;
 use tpt_spectrumos_fec::{FecDecoder, FecEncoder, LdpcDecoder, LdpcEncoder};
@@ -52,7 +54,12 @@ impl<const FFT_SIZE: usize> OfdmPipeline<FFT_SIZE> {
 }
 
 impl<const FFT_SIZE: usize> PhyPipeline for OfdmPipeline<FFT_SIZE> {
-    fn modulate(&self, bits: &[u8]) -> Vec<IqSample> {
+    fn modulate(&self, bits: &[u8]) -> Result<Vec<IqSample>> {
+        if bits.len() % self.fec_encoder.info_bits() != 0 {
+            return Err(SpectrumError::InvalidInput(
+                "bit count must be a multiple of the LDPC info-bit size (K)",
+            ));
+        }
         // 1. FEC-encode.
         let coded = self.fec_encoder.encode(bits);
         // 2. QAM-map (pad to whole symbols).
@@ -60,19 +67,21 @@ impl<const FFT_SIZE: usize> PhyPipeline for OfdmPipeline<FFT_SIZE> {
         let n_syms = coded.len().div_ceil(bps);
         let mut padded = coded.clone();
         padded.resize(n_syms * bps, 0);
-        let mut symbols = modulate(self.modulation, &padded);
+        let symbols = modulate(self.modulation, &padded);
 
-        // 3. Map onto subcarriers (DC at index 0; place data contiguously and
-        //    zero the remainder — a single-symbol toy mapping).
-        let mut buf = vec![num_complex::Complex32::new(0.0, 0.0); FFT_SIZE];
+        // 3. Map onto subcarriers via the resource grid (DC at index 0; place
+        //    data contiguously in the single OFDM symbol and leave the
+        //    remainder at its default zero — a single-symbol toy mapping).
+        let mut grid = ResourceGrid::<FFT_SIZE, 1>::new();
         for (i, s) in symbols.iter().enumerate().take(FFT_SIZE) {
-            buf[i] = *s;
+            grid.write(i, 0, IqSample::new(s.re, s.im));
         }
-        let _ = &mut symbols;
 
         // 4. IFFT.
         let mut arr = [num_complex::Complex32::new(0.0, 0.0); FFT_SIZE];
-        arr.copy_from_slice(&buf);
+        for (i, cell) in grid.cells().iter().enumerate() {
+            arr[i] = num_complex::Complex32::new(cell.i, cell.q);
+        }
         Radix2Fft::<FFT_SIZE>.inverse(&mut arr);
 
         // 5. Cyclic prefix: prepend the last `cyclic_prefix_len` samples.
@@ -84,14 +93,15 @@ impl<const FFT_SIZE: usize> PhyPipeline for OfdmPipeline<FFT_SIZE> {
         for i in 0..FFT_SIZE {
             out.push(IqSample::new(arr[i].re, arr[i].im));
         }
-        out
+        Ok(out)
     }
 
-    fn demodulate(&self, samples: &[IqSample]) -> Vec<u8> {
-        assert!(
-            samples.len() >= self.symbol_len(),
-            "need at least one full OFDM symbol"
-        );
+    fn demodulate(&self, samples: &[IqSample]) -> Result<Vec<u8>> {
+        if samples.len() < self.symbol_len() {
+            return Err(SpectrumError::InvalidInput(
+                "need at least one full OFDM symbol",
+            ));
+        }
         // Strip cyclic prefix.
         let useful: Vec<num_complex::Complex32> = samples
             [self.cyclic_prefix_len..self.symbol_len()]
@@ -104,18 +114,37 @@ impl<const FFT_SIZE: usize> PhyPipeline for OfdmPipeline<FFT_SIZE> {
         // FFT.
         Radix2Fft::<FFT_SIZE>.forward(&mut arr);
 
+        // Read the post-FFT per-subcarrier samples back through the resource
+        // grid (the receive-side mirror of the write in `modulate`).
+        let mut grid = ResourceGrid::<FFT_SIZE, 1>::new();
+        for (i, c) in arr.iter().enumerate() {
+            grid.write(i, 0, IqSample::new(c.re, c.im));
+        }
+        let rx_symbols: Vec<num_complex::Complex32> = grid
+            .cells()
+            .iter()
+            .map(|c| num_complex::Complex32::new(c.i, c.q))
+            .collect();
+
         // QAM demodulate to LLRs, then FEC decode.
         // The forward FFT is non-unitary (no 1/N scaling), so frequency-domain
         // AWGN variance is `FFT_SIZE` times the time-domain variance supplied to
         // the pipeline. Scale the noise variance accordingly for correct LLRs.
-        let llrs: Vec<f32> =
-            demodulate_llr(self.modulation, &arr, self.noise_var * FFT_SIZE as f32);
-        // Only the first `expected coded bits` LLRs are meaningful; the FEC
-        // decoder chunks by N. Pad/truncate LLRs to a multiple of LDPC N.
+        let llrs: Vec<f32> = demodulate_llr(
+            self.modulation,
+            &rx_symbols,
+            self.noise_var * FFT_SIZE as f32,
+        );
+        // Only the first `coded_symbols * bps` LLRs are meaningful — the
+        // remaining subcarriers carry no data and produce garbage LLRs that
+        // would cause the FEC decoder to fail. Compute the number of coded
+        // symbols from the FEC and modulation parameters.
         let n = self.fec_encoder.codeword_bits();
-        let llrs_len = (llrs.len() / n) * n;
-        let decoded = self.fec_decoder.decode(&llrs[..llrs_len]).expect("decode");
-        decoded[..self.fec_encoder.info_bits()].to_vec()
+        let bps = self.modulation.bits_per_symbol();
+        let coded_symbols = n / bps;
+        let llrs_len = coded_symbols * bps;
+        let decoded = self.fec_decoder.decode(&llrs[..llrs_len])?;
+        Ok(decoded[..self.fec_encoder.info_bits()].to_vec())
     }
 }
 
@@ -171,9 +200,24 @@ mod tests {
         let pipe = OfdmPipeline::<256>::new(Modulation::Qpsk, 16);
         // LDPC K == 6, so feed a multiple of 6 info bits.
         let info: Vec<u8> = vec![1, 0, 1, 1, 0, 1];
-        let tx = pipe.modulate(&info);
-        let rx = pipe.demodulate(&tx);
+        let tx = pipe.modulate(&info).unwrap();
+        let rx = pipe.demodulate(&tx).unwrap();
         assert_eq!(rx, info);
+    }
+
+    #[test]
+    fn modulate_rejects_misaligned_bits() {
+        let pipe = OfdmPipeline::<256>::new(Modulation::Qpsk, 16);
+        // LDPC K == 6; 5 bits is not a multiple of K.
+        let info: Vec<u8> = vec![1, 0, 1, 1, 0];
+        assert!(pipe.modulate(&info).is_err());
+    }
+
+    #[test]
+    fn demodulate_rejects_short_input() {
+        let pipe = OfdmPipeline::<256>::new(Modulation::Qpsk, 16);
+        let too_short = vec![IqSample::new(0.0, 0.0); pipe.symbol_len() - 1];
+        assert!(pipe.demodulate(&too_short).is_err());
     }
 
     #[test]
@@ -189,17 +233,26 @@ mod tests {
         let mut total = 0;
         let mut errors = 0;
         for seed in 0..200u64 {
-            let mut tx = pipe.modulate(&info);
+            let mut tx = pipe.modulate(&info).unwrap();
             let mut rng = tpt_spectrumos_testkit::XorShift::new(seed);
             for s in tx.iter_mut() {
                 s.i += rng.next_normal() * noise_sigma;
                 s.q += rng.next_normal() * noise_sigma;
             }
-            let rx = pipe.demodulate(&tx);
-            for (a, b) in rx.iter().zip(info.iter()) {
-                total += 1;
-                if a != b {
-                    errors += 1;
+            // Decode failure (uncorrectable codeword) counts as every info bit
+            // wrong — a conservative worst-case BER contribution.
+            match pipe.demodulate(&tx) {
+                Ok(rx) => {
+                    for (a, b) in rx.iter().zip(info.iter()) {
+                        total += 1;
+                        if a != b {
+                            errors += 1;
+                        }
+                    }
+                }
+                Err(_) => {
+                    total += info.len();
+                    errors += info.len();
                 }
             }
         }

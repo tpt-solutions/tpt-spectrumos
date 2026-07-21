@@ -93,6 +93,13 @@ pub enum SpectrumError {
     /// A fronthaul parse failed on malformed input.
     #[error("fronthaul parse error: {0}")]
     FronthaulError(&'static str),
+    /// A caller-supplied argument violated a precondition (e.g. a bit count
+    /// not aligned to a required block size).
+    #[error("invalid input: {0}")]
+    InvalidInput(&'static str),
+    /// A runtime subsystem (tokio, thread pinning, etc.) failed.
+    #[error("runtime error: {0}")]
+    RuntimeError(&'static str),
     /// Placeholder for not-yet-implemented functionality.
     #[error("not yet implemented: {0}")]
     Unimplemented(&'static str),

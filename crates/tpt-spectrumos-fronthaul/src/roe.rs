@@ -100,7 +100,17 @@ pub struct RoeMessage {
 
 impl RoeMessage {
     /// Build a Data message.
+    ///
+    /// # Panics
+    /// Panics if `payload.len()` exceeds `u16::MAX` (the RoE header can
+    /// only represent payload counts up to 65535 bytes).
     pub fn data(flow_id: u32, payload: Vec<u8>) -> Self {
+        assert!(
+            payload.len() <= u16::MAX as usize,
+            "RoE payload too large for u16 payload_count field ({} > {})",
+            payload.len(),
+            u16::MAX
+        );
         let header = RoeHeader {
             version: 1,
             roe_type: RoeType::Data,
@@ -118,21 +128,18 @@ impl RoeMessage {
         out
     }
 
-    /// Parse a full message; validates exact length.
+    /// Parse a full message; validates exact length — rejects both truncated
+    /// and over-long buffers (aligned with `EcpriMessage::parse`'s strictness).
     pub fn parse(bytes: &[u8]) -> Result<Self, SpectrumError> {
         if bytes.len() < 8 {
             return Err(SpectrumError::FronthaulError("RoE message too short"));
         }
         let header = RoeHeader::parse(bytes)?;
         let expected = 8 + header.payload_count as usize;
-        let payload_len = bytes.len() - 8;
-        if payload_len != header.payload_count as usize {
-            // Allow trailing bytes only if strictly longer; require exact match.
-            if bytes.len() < expected {
-                return Err(SpectrumError::FronthaulError("RoE payload truncated"));
-            }
+        if bytes.len() != expected {
+            return Err(SpectrumError::FronthaulError("RoE payload length mismatch"));
         }
-        let payload = bytes[8..expected.min(bytes.len())].to_vec();
+        let payload = bytes[8..expected].to_vec();
         Ok(Self { header, payload })
     }
 }
@@ -169,6 +176,14 @@ mod tests {
     #[test]
     fn roe_garbage_rejected() {
         assert!(RoeHeader::parse(&[0u8; 3]).is_err());
+    }
+
+    #[test]
+    fn roe_overlong_rejected() {
+        // Header claims 4-byte payload but 8 bytes follow.
+        let mut bytes = vec![0x10, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x01];
+        bytes.extend_from_slice(&[0xFF; 8]);
+        assert!(RoeMessage::parse(&bytes).is_err());
     }
 
     proptest::proptest! {

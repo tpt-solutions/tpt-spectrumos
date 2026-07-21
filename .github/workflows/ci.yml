@@ -28,6 +28,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+      - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
   test:
@@ -36,6 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
       - name: Cross-compile check (x86_64-unknown-linux-gnu)
         run: |
@@ -48,6 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.82.0
+      - uses: Swatinem/rust-cache@v2
       - run: cargo +1.82.0 check --workspace
 
   package:
@@ -56,10 +59,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: |
+      - uses: Swatinem/rust-cache@v2
+      - name: Package each publishable crate
+        run: |
+          failed=0
           for c in core dsp fec phy hal mac fronthaul rt; do
-            cargo package -p tpt-spectrumos-$c --no-verify --allow-dirty || true
+            if ! cargo package -p tpt-spectrumos-$c --no-verify --allow-dirty; then
+              echo "::error::Failed to package tpt-spectrumos-$c"
+              failed=1
+            fi
           done
+          exit $failed
 
   rt-linux:
     name: real-time (linux)
@@ -67,6 +77,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       # Run as root so mlockall can raise RLIMIT_MEMLOCK without CAP_IPC_LOCK.
       - name: Exercise rt pin/lock code paths
         run: cargo test -p tpt-spectrumos-rt -- --nocapture
@@ -80,6 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
       - name: Install cargo-fuzz
         run: cargo +nightly install cargo-fuzz --locked || true
       - name: Time-boxed fuzz of eCPRI/RoE parsers (60s)
@@ -96,3 +108,42 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v1
         with:
           command: check
+
+  bench:
+    name: benchmark tracking
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run Criterion benchmarks
+        run: cargo bench -p tpt-spectrumos-dsp --bench fft_bench 2>&1 | tee bench-output.txt
+      - name: Store benchmark results
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          name: FFT Benchmarks
+          tool: cargo
+          output-file-path: bench-output.txt
+          auto-push: true
+          gh-pages-branch: gh-pages
+          benchmark-data-dir-path: dev/bench
+
+  docs:
+    name: docs deployment
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build documentation
+        run: cargo doc --no-deps --workspace --document-private-items
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./target/doc
+          force_orphan: true

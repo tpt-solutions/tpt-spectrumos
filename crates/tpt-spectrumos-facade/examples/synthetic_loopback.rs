@@ -16,7 +16,7 @@ fn main() {
 
     // 2. PHY modulate (FEC + QPSK + IFFT + cyclic prefix).
     let pipe = OfdmPipeline::<256>::new(Modulation::Qpsk, 16);
-    let tx_iq = pipe.modulate(&info);
+    let tx_iq = pipe.modulate(&info).expect("modulate");
 
     // 3. Frame the I/Q samples over eCPRI (serialize magnitude-packed bytes).
     let payload = iq_to_bytes(&tx_iq);
@@ -35,7 +35,7 @@ fn main() {
     let rx_iq = bytes_to_iq(&parsed.payload);
 
     // 5. PHY demodulate back to bits.
-    let rx_bits = pipe.demodulate(&rx_iq);
+    let rx_bits = pipe.demodulate(&rx_iq).expect("demodulate");
 
     println!(
         "info bits: {} | recovered: {} | match: {}",

@@ -128,27 +128,20 @@ fn sc_decode(llrs: &[f32], frozen: &[bool], n: usize) -> Vec<u8> {
     out
 }
 
-/// `f(a,b) = sign(a)*sign(b)*min(|a|,|b|)` (box-plus approximation).
-#[allow(dead_code)]
-fn f_kernel(a: f32, b: f32) -> f32 {
-    a.signum() * b.signum() * a.abs().min(b.abs())
-}
-
-/// `g(a, b, beta) = beta * a + b` with `beta = 1 - 2*u_right`: the sign flip
-/// applies to the *top* (conditioned) channel LLR `a`, while the *bottom*
-/// channel LLR `b` is added unchanged.
-#[allow(dead_code)]
-fn g_kernel(a: f32, b: f32, beta: f32) -> f32 {
-    beta * a + b
-}
-
+/// Successive-cancellation decoding, unlike LDPC's belief propagation, has no
+/// intrinsic convergence signal to check: `sc_decode` always produces *some*
+/// codeword, and without a CRC appended to the information bits (deferred —
+/// see `TODO.md` M3/M12; real 3GPP Polar uses CRC-aided SC-List decoding) there
+/// is no way to distinguish a correct decode from an uncorrectable one here.
+/// `decode` therefore always returns `Ok`; this is a documented limitation of
+/// the fixed, non-CRC-aided SC decoder, not an oversight.
 impl FecDecoder for PolarDecoder {
     fn decode(&self, llrs: &[f32]) -> Result<Vec<u8>, SpectrumError> {
-        assert_eq!(
-            llrs.len(),
-            POLAR_N,
-            "PolarDecoder requires N={POLAR_N} LLRs"
-        );
+        if llrs.len() != POLAR_N {
+            return Err(SpectrumError::InvalidInput(
+                "PolarDecoder requires exactly N LLRs",
+            ));
+        }
         let frozen = frozen_set();
         let u = sc_decode(llrs, &frozen, POLAR_N);
         // Extract the information bits (non-frozen positions).

@@ -18,9 +18,8 @@ use tpt_spectrumos_core::SpectrumError;
 /// Pin the calling thread to the given set of CPU cores.
 ///
 /// # Errors
-/// Returns [`SpectrumError::Unimplemented`] on non-Linux targets (the fallback
-/// is a no-op that returns `Ok(())` — see [`crate::fallback`]) and
-/// [`SpectrumError::Unimplemented`] wrapping the raw `errno` on FFI failure.
+/// Returns [`SpectrumError::RuntimeError`] wrapping the raw `errno` on FFI
+/// failure (e.g. `ESRCH` for an invalid CPU id).
 pub fn pin_current_thread(cpus: &[usize]) -> Result<()> {
     #[cfg(target_os = "linux")]
     {
@@ -35,7 +34,7 @@ pub fn pin_current_thread(cpus: &[usize]) -> Result<()> {
             }
             let rc = libc::sched_setaffinity(0, core::mem::size_of::<libc::cpu_set_t>(), &set);
             if rc != 0 {
-                return Err(SpectrumError::Unimplemented("sched_setaffinity failed"));
+                return Err(SpectrumError::RuntimeError("sched_setaffinity failed"));
             }
             Ok(())
         }
@@ -62,7 +61,7 @@ pub fn lock_memory() -> Result<()> {
         unsafe {
             let rc = libc::mlockall(libc::MCL_CURRENT | libc::MCL_FUTURE);
             if rc != 0 {
-                return Err(SpectrumError::Unimplemented("mlockall failed"));
+                return Err(SpectrumError::RuntimeError("mlockall failed"));
             }
             Ok(())
         }
@@ -131,7 +130,7 @@ pub fn build_rt_runtime(config: &RtConfig) -> Result<tokio::runtime::Runtime> {
 
     let runtime = builder
         .build()
-        .map_err(|_| SpectrumError::Unimplemented("tokio runtime build failed"))?;
+        .map_err(|_| SpectrumError::RuntimeError("tokio runtime build failed"))?;
 
     // Pin the runtime's blocking/worker threads after construction is best-effort
     // here; per-thread pinning of tokio workers requires a custom thread spawn

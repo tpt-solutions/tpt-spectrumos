@@ -17,11 +17,12 @@ use num_complex::Complex32;
 ///
 /// Construct only after [`SimdBackend::is_available`](crate::SimdBackend::is_available)
 /// returns `true`.
+#[cfg(target_arch = "x86_64")]
 pub struct Avx2Fft<const N: usize>;
 
 /// AVX-512-accelerated radix-2 FFT engine for power-of-two `N` (opt-in via the
 /// `avx512` feature). Operates on eight complex pairs per `__m512`.
-#[cfg(feature = "avx512")]
+#[cfg(all(feature = "avx512", target_arch = "x86_64"))]
 pub struct Avx512Fft<const N: usize>;
 
 #[cfg(target_arch = "x86_64")]
@@ -241,16 +242,6 @@ impl<const N: usize> FftEngine<N> for Avx2Fft<N> {
                 *s *= scale;
             }
         }
-    }
-}
-
-#[cfg(not(target_arch = "x86_64"))]
-impl<const N: usize> FftEngine<N> for Avx2Fft<N> {
-    fn forward(&self, _buf: &mut [Complex32; N]) {
-        unreachable!("Avx2Fft is only available on x86_64")
-    }
-    fn inverse(&self, _buf: &mut [Complex32; N]) {
-        unreachable!("Avx2Fft is only available on x86_64")
     }
 }
 

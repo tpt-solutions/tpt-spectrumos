@@ -41,6 +41,60 @@ cargo fmt   --check
 The DSP SIMD backends require `x86_64` with AVX2 (and AVX-512 behind the
 `avx512` feature). On non-x86 targets the scalar backend is used.
 
+## Architecture
+
+```mermaid
+graph LR
+    subgraph Fronthaul
+        eCPRI["ecpri<br/>eCPRI 1.2"]
+        RoE["roe<br/>IEEE 1914.3"]
+    end
+
+    subgraph PHY
+        OFDM["ofdm<br/>OFDM pipeline"]
+        MOD["modulation<br/>QPSK / 16-QAM"]
+        GRID["resource_grid"]
+    end
+
+    subgraph DSP
+        FFT["fft<br/>Radix-2 / AVX2 / AVX-512"]
+        CE["channel_estimation"]
+        WIN["window"]
+    end
+
+    subgraph FEC
+        LDPC["ldpc<br/>min-sum BP"]
+        POLAR["polar<br/>SC decode"]
+    end
+
+    subgraph MAC
+        SCHED["scheduler<br/>round-robin"]
+        HARQ["harq<br/>state machine"]
+        MUX["multiplexing<br/>multi-user"]
+    end
+
+    subgraph HAL
+        SW["SoftwareOffload<br/>fft / ldpc"]
+        FPGA["FPGA (stub)"]
+    end
+
+    RT["rt<br/>pin / lock / runtime"]
+
+    eCPRI --> OFDM
+    RoE --> OFDM
+    OFDM --> FFT
+    OFDM --> LDPC
+    OFDM --> MOD
+    MOD --> GRID
+    FFT --> SW
+    LDPC --> SW
+    OFDM <--> SCHED
+    SCHED --> HARQ
+    SCHED --> MUX
+    RT -.-> OFDM
+    RT -.-> SCHED
+```
+
 ## Example
 
 ```sh

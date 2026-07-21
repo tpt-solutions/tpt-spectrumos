@@ -8,12 +8,18 @@ pub mod modulation;
 pub mod ofdm;
 pub mod resource_grid;
 
-use tpt_spectrumos_core::IqSample;
+use tpt_spectrumos_core::{IqSample, Result};
 
 /// A modulate/demodulate pipeline from bits to I/Q samples and back.
 pub trait PhyPipeline {
     /// Modulate a bitstream into transmit I/Q samples.
-    fn modulate(&self, bits: &[u8]) -> Vec<IqSample>;
+    ///
+    /// Fails if `bits` isn't aligned to what the pipeline's FEC/modulation
+    /// stage requires.
+    fn modulate(&self, bits: &[u8]) -> Result<Vec<IqSample>>;
     /// Demodulate received I/Q samples back into a bitstream.
-    fn demodulate(&self, samples: &[IqSample]) -> Vec<u8>;
+    ///
+    /// Fails if `samples` is too short for one OFDM symbol, or if the FEC
+    /// decoder reports the codeword as uncorrectable.
+    fn demodulate(&self, samples: &[IqSample]) -> Result<Vec<u8>>;
 }

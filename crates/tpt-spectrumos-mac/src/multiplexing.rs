@@ -22,9 +22,18 @@ pub struct UserBitGrant {
 /// idle RB) followed conceptually by the user's payload. For simplicity here
 /// we emit a `Vec<u8>` where index `rb` holds `user_id` if the RB is assigned,
 /// else `0xFF`. The full coded bits are returned separately keyed by user.
+///
+/// # Panics
+/// Panics if any `UserGrant::user_id` exceeds `u8::MAX` (255), since the
+/// per-RB map uses a `u8` to store the user id.
 pub fn multiplex_users(grants: &[UserBitGrant], total_resource_blocks: usize) -> Vec<u8> {
     let mut map = vec![0xFFu8; total_resource_blocks];
     for ug in grants {
+        assert!(
+            ug.grant.user_id <= u8::MAX as usize,
+            "user_id {} exceeds u8::MAX (255)",
+            ug.grant.user_id
+        );
         for &rb in &ug.grant.resource_blocks {
             if rb < total_resource_blocks {
                 map[rb] = ug.grant.user_id as u8;

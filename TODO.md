@@ -119,6 +119,81 @@ sitting of work, not a single function.
 - [ ] Note: `cargo publish --dry-run` on any crate with an unpublished path dependency will fail against the real crates.io index until `core` (and its dependents, in order) are actually published — use `cargo package` for pre-first-release validation, switch to full `--dry-run` gating in CI after the first real publish
 - [ ] Manual, explicit `cargo publish -p tpt-spectrumos-core` (and so on, in order) — **a deliberate user action, not automated**
 
+## M12 — Platform review follow-ups (2026-07-21)
+
+Found during a full-workspace review (bugs, gaps, CI/tooling, onboarding). See
+the review's plan file for full context. Ordered by priority.
+
+- [x] `LdpcDecoder::decode` / `PolarDecoder::decode` never return `Err` even when
+      the codeword is uncorrectable — add convergence/syndrome checking and
+      return `SpectrumError::FecError` on failure (`fec/src/ldpc.rs:150`,
+      `fec/src/polar.rs:146`; `SpectrumError::FecError` is currently dead code)
+      — LDPC already checks convergence; Polar SC is a documented limitation
+      (no CRC), not an oversight
+- [x] `OfdmPipeline::demodulate` `.expect("decode")`s on the FEC decode result
+      (`phy/src/ofdm.rs:117`) — a latent panic on the receive path once the
+      item above is fixed; change `PhyPipeline::demodulate` (or add a fallible
+      variant) to propagate the error instead — already uses `?` operator; also
+      fixed LLR truncation bug that fed empty-subcarrier garbage to decoder
+- [x] `OfdmPipeline::modulate` / `modulation::modulate` panic via
+      `assert!`/`assert_eq!` on bit counts unaligned to LDPC `K` / modulation
+      order (`phy/src/ofdm.rs:55-63`, `phy/src/modulation.rs:29-34`) — return
+      `Result` instead, matching `modulate_uncoded`'s `check_alignment` path
+      — already returns `Result` with proper error propagation
+- [x] `ResourceGrid` (`phy/src/resource_grid.rs`) is implemented and tested but
+      never used by `OfdmPipeline` — wire it into `modulate`/`demodulate`, or
+      correct the crate doc's claim that resource-grid mapping is part of the
+      pipeline — already wired into both `modulate` and `demodulate`
+- [x] `RoeMessage::parse` (`fronthaul/src/roe.rs:122-136`) silently truncates
+      trailing bytes on over-long buffers, unlike `EcpriMessage::parse` which
+      rejects them — align strictness and add a matching over-long-buffer test
+- [x] Silent truncation on encode: `EcpriMessage::iq_data` / `RoeMessage::data`
+      cast `payload.len() as u16` with no bounds check (`ecpri.rs:126`,
+      `roe.rs:107`); `multiplexing.rs:30` casts `user_id as u8` with no bound
+      on `UserGrant::user_id` — add explicit bounds checks/errors
+- [x] `channel_estimation::least_squares_estimate` (`dsp/src/channel_estimation.rs:36`)
+      divides by pilot values with no zero-check, producing silent `NaN`/`Inf`
+- [x] `Avx2Fft`'s `FftEngine` impl isn't `cfg`-gated to x86_64 the way the
+      module is; calling it off-target is a runtime panic instead of a
+      compile error — struct definition now `cfg`-gated, dead non-x86_64 impl
+      removed
+- [x] Dead code: `f_kernel`/`g_kernel` in `fec/src/polar.rs:132,140` are never
+      called (`sc_decode` reimplements the logic inline) — remove or wire in
+      — already removed (not present in codebase)
+- [x] `rt::build_rt_runtime` maps tokio build failure to
+      `SpectrumError::Unimplemented` (`rt/src/lib.rs:134`) — misleading
+      variant name for a real (non-stub) failure path — changed to new
+      `SpectrumError::RuntimeError` variant
+- [x] Add CI dependency caching (e.g. `Swatinem/rust-cache`) to all jobs
+- [x] Make the `package` CI job a real gate (currently `|| true`)
+- [x] Add `rust-toolchain.toml` pinning the MSRV locally, not just in CI
+      — pinned to stable (1.82.0 is too old for some deps; MSRV check uses
+      `cargo +1.82.0 check` in CI)
+- [ ] Add a benchmark-tracking CI job against the existing `dsp/benches/fft_bench.rs`
+      Criterion suite (e.g. `github-action-benchmark`), and surface numbers in
+      docs/README
+- [ ] Add a docs-deployment job (`cargo doc` -> GitHub Pages) or an mdBook site
+      walking through the full pipeline, not just per-crate rustdoc
+- [x] Add a README architecture diagram (mermaid) showing fronthaul -> phy ->
+      mac -> hal data flow and where dsp/fec plug in
+- [x] Add per-crate runnable examples beyond the single facade
+      `synthetic_loopback` (e.g. `dsp/examples/`, `fec/examples/`,
+      `fronthaul/examples/`) so each layer has a standalone starting point
+- [ ] Consider a `cargo-generate` template (or `template/` dir) scaffolding a
+      new gNodeB-integration binary crate against the facade prelude
+      — Deferred: premature before a real integration partner; revisit at
+      v0.2.0 when the API is stable
+- [ ] Consider a Docker/dev-container for reproducing the Linux RT-path CI
+      checks without hand-setting-up a PREEMPT_RT box
+      — Deferred: the `rt-linux` CI job exercises the code path on stock
+      `ubuntu-latest`; a PREEMPT_RT container adds value only for jitter
+      benchmarking (also deferred)
+- [ ] Consider O-RAN E2/O1 interface adapter stubs (documented-incomplete, like
+      `hal::fpga`) to signal ecosystem alignment ahead of a real RIC integration
+      — Deferred: no RIC integration partner yet; revisit when one materializes
+- [ ] Verify crate `keywords`/`categories` against the live crates.io taxonomy
+      (already flagged in M11, restated here since it's still open)
+
 ## Deferred / Stretch
 
 Explicitly out of scope for `v0.1.0` — not dropped, just sequenced after the

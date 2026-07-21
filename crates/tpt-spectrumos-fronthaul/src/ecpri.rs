@@ -119,7 +119,17 @@ pub struct EcpriMessage {
 
 impl EcpriMessage {
     /// Build an IQ Data message with the given payload.
+    ///
+    /// # Panics
+    /// Panics if `payload.len()` exceeds `u16::MAX` (the eCPRI header can
+    /// only represent payload sizes up to 65535 bytes).
     pub fn iq_data(payload: Vec<u8>) -> Self {
+        assert!(
+            payload.len() <= u16::MAX as usize,
+            "eCPRI payload too large for u16 payload_size field ({} > {})",
+            payload.len(),
+            u16::MAX
+        );
         let header = EcpriHeader {
             revision: 1,
             message_type: EcpriMessageType::IqData,
