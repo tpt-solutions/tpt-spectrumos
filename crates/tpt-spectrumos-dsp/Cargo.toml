@@ -28,5 +28,6 @@ num-complex = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
+clap = { workspace = true }
 proptest = { workspace = true }
 tpt-spectrumos-testkit = { path = "../tpt-spectrumos-testkit", version = "0.1.0" }
