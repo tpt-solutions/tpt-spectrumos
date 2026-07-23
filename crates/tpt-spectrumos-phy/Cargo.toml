@@ -21,4 +21,4 @@ tpt-spectrumos-fec = { path = "../tpt-spectrumos-fec", version = "0.1.0" }
 num-complex = { workspace = true }
 
 [dev-dependencies]
-tpt-spectrumos-testkit = { path = "../tpt-spectrumos-testkit", version = "0.1.0" }
+tpt-spectrumos-testkit = { path = "../tpt-spectrumos-testkit" }

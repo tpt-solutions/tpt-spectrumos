@@ -61,15 +61,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Package each publishable crate
-        run: |
-          failed=0
-          for c in core dsp fec phy hal mac fronthaul rt; do
-            if ! cargo package -p tpt-spectrumos-$c --no-verify --allow-dirty; then
-              echo "::error::Failed to package tpt-spectrumos-$c"
-              failed=1
-            fi
-          done
-          exit $failed
+        run: .github/scripts/package-check.sh
 
   rt-linux:
     name: real-time (linux)
